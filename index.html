@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=http://54.180.103.101:3001/">
-    <title>FDA Export Helper - 이동 중</title>
+    <title>FDA Export Helper</title>
     <style>
         * {
             margin: 0;
@@ -14,34 +13,37 @@
         
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            overflow: hidden;
+        }
+        
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            color: white;
+            z-index: 9999;
+            transition: opacity 0.5s;
         }
         
-        .container {
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader-content {
             text-align: center;
-            padding: 40px;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-            max-width: 500px;
-        }
-        
-        h1 {
-            font-size: 28px;
-            margin-bottom: 20px;
-            font-weight: 600;
+            color: white;
         }
         
         .spinner {
             width: 50px;
             height: 50px;
-            margin: 30px auto;
+            margin: 20px auto;
             border: 4px solid rgba(255, 255, 255, 0.3);
             border-top: 4px solid white;
             border-radius: 50%;
@@ -53,53 +55,99 @@
             100% { transform: rotate(360deg); }
         }
         
-        p {
-            font-size: 16px;
-            opacity: 0.9;
-            line-height: 1.6;
+        #app-frame {
+            width: 100%;
+            height: 100vh;
+            border: none;
+            display: block;
         }
         
-        .manual-link {
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid rgba(255, 255, 255, 0.3);
+        .error-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 500px;
         }
         
-        .manual-link a {
+        .error-message.show {
+            display: block;
+        }
+        
+        .error-message h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .error-message p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .error-message a {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #667eea;
             color: white;
             text-decoration: none;
+            border-radius: 6px;
             font-weight: 600;
-            padding: 10px 20px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 8px;
-            display: inline-block;
-            transition: all 0.3s;
-        }
-        
-        .manual-link a:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateY(-2px);
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>🔍 FDA Export Helper</h1>
-        <div class="spinner"></div>
-        <p>미국 식품 수출 규제 조회 서비스로 이동 중입니다...</p>
-        <p style="font-size: 14px; margin-top: 10px; opacity: 0.7;">잠시만 기다려주세요</p>
-        
-        <div class="manual-link">
-            <p style="font-size: 14px; margin-bottom: 10px;">자동으로 이동하지 않나요?</p>
-            <a href="http://54.180.103.101:3001/" target="_blank">직접 이동하기 →</a>
+    <div id="loading">
+        <div class="loader-content">
+            <h1>🔍 FDA Export Helper</h1>
+            <div class="spinner"></div>
+            <p>서비스를 불러오는 중입니다...</p>
         </div>
     </div>
     
+    <div id="error" class="error-message">
+        <h2>⚠️ 로딩 실패</h2>
+        <p>서비스를 불러올 수 없습니다.<br>직접 접속 버튼을 클릭해주세요.</p>
+        <a href="http://54.180.103.101:3001/" target="_blank">직접 접속하기 →</a>
+    </div>
+    
+    <iframe 
+        id="app-frame" 
+        src="http://54.180.103.101:3001/"
+        allow="fullscreen"
+        sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"
+    ></iframe>
+    
     <script>
-        // 자동 리다이렉트 (메타 태그 백업)
-        setTimeout(function() {
-            window.location.href = 'http://54.180.103.101:3001/';
-        }, 100);
+        const loading = document.getElementById('loading');
+        const iframe = document.getElementById('app-frame');
+        const error = document.getElementById('error');
+        
+        // iframe 로딩 완료 시 로딩 화면 제거
+        iframe.addEventListener('load', function() {
+            setTimeout(() => {
+                loading.classList.add('hidden');
+            }, 500);
+        });
+        
+        // iframe 로딩 실패 시 에러 메시지 표시
+        iframe.addEventListener('error', function() {
+            loading.classList.add('hidden');
+            error.classList.add('show');
+        });
+        
+        // 5초 후에도 로딩 중이면 에러로 간주
+        setTimeout(() => {
+            if (!loading.classList.contains('hidden')) {
+                loading.classList.add('hidden');
+                error.classList.add('show');
+            }
+        }, 5000);
     </script>
 </body>
 </html>
